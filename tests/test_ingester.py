@@ -1,7 +1,9 @@
-import pytest
-import numpy as np
-from unittest.mock import MagicMock, mock_open, patch
 from pathlib import Path
+from unittest.mock import MagicMock, mock_open, patch
+
+import numpy as np
+import pytest
+
 from ingester import IngesterHandler
 
 TEST_INDEX_NAME = 'test_documents'

@@ -1,154 +1,108 @@
-# Meilisearch RAG Server (Japanese Optimized)
+# mcp_with_meili
 
-Docker Composeで手軽に起動できる、日本語検索とRAG（Retrieval-Augmented Generation）に最適化されたMeilisearch環境です。
-指定されたディレクトリ内のドキュメント（PDF, Markdown, テキスト）を自動でチャンキング・ベクトル化し、キーワード検索とベクトル検索を組み合わせた高度なハイブリッド検索APIを提供します。
+最新の Model Context Protocol (MCP) 仕様および最新 Meilisearch 機能をフル活用した、日本語・RAG・ハイブリッド検索対応のモダンな MCP サーバーパッケージです。
 
-## ✨ 特徴
+LLM（Claude Desktop、LibreChat、Cursor 等）から Meilisearch の高度な検索 API やインデックス/ドキュメント操作をシームレスに利用できます。
 
-- **ハイブリッド検索**: キーワード検索の網羅性とベクトル検索の文脈理解能力を両立。
-- **RAG対応アーキテクチャ**: LLMとの連携を前提とし、検索結果をプロンプトに組み込みやすい形式で返却するAPIサーバー (`fastmcp`) を搭載。
-- **マルチモーダルなデータ投入**: `pdf`, `md`, `txt`など複数のファイル形式に対応。ファイルを置くだけで自動でデータが前処理され、インデックスに登録されます。
-- **日本語特化モデル**: 日本語の文脈理解に優れた`cl-nagoya/ruri-v3-30m`モデルを標準で使用。
-- **シンプルな管理**: `docker-compose`で全サービスを一括管理。インデックス設定用のCLIも同梱。
-- **テスト駆動開発**: `pytest`によるユニットテストで各コンポーネントの品質を担保。
+---
 
-## 🏗️ アーキテクチャ
+## ✨ 主な機能
 
-### データ投入フロー
-`document-ingester`サービスがファイルのテキスト抽出、チャンキング、ベクトル化を行い、Meilisearchに登録します。
-```mermaid
-graph TD
-    A["ファイルシステム<br>/input/documents"] --> B{document-ingester};
-    subgraph B [ ]
-        B1["1. テキスト抽出"]
-        B2["2. チャンキング"]
-        B3["3. ベクトル化<br>(ruri-v3-30m)"]
-    end
-    B --> C["(Meilisearch<br>テキストとベクトルを格納)"];
+- **最新 MCP (FastMCP) 仕様準拠**: LLM が的確に判定できる詳細な docstring と Pydantic (v2) による型安全なツール定義。
+- **Meilisearch v1.10+ 最新検索機能の完全サポート**:
+  - **ハイブリッド検索 / ベクトル検索**: `hybrid`（`semanticRatio`, `embedder`）、`vector` クエリをサポート。
+  - **高度な検索パラメータ**: `filter`, `sort`, `facets`, `distinct`, `showRankingScore` などの完全サポート。
+  - **類似ドキュメント検索**: `similar` API をサポート。
+- **インデックス & ドキュメント操作**:
+  - ドキュメントの追加・更新・削除・個別/一括取得。
+  - インデックス作成・削除・一覧表示および Embedder（`ruri-v3-30m` や OpenAI 等）の設定更新。
+- **信頼性の高いエラーハンドリング**: Meilisearch の API エラーや接続エラーをキャッチし、MCP エラーとして分かりやすく構造化して返却。
+- **オフライン完結ユニットテスト**: モックを使用した高速な CI/CD テスト基盤。
+
+---
+
+## 🛠️ MCP ツール一覧
+
+| ツール名 | 説明 |
+| :--- | :--- |
+| `search_documents` | 全文検索・ベクトル検索・ハイブリッド検索（フィルター、ソート、ファセット、Distinct表示対応）を実行 |
+| `search_similar_documents` | 対象ドキュメント ID と類似するドキュメントを Meilisearch Vector Similarity API で検索 |
+| `add_or_update_documents` | インデックスへのドキュメント追加・更新（アップサート） |
+| `delete_documents` | 指定した ID リストのドキュメントを削除 |
+| `get_document` | 単一ドキュメントを ID で取得 |
+| `get_documents` | ページネーション付きでドキュメント一覧を取得 |
+| `create_index` | 新しい Meilisearch インデックスを作成 |
+| `delete_index` | インデックスを削除 |
+| `list_indexes` | 全インデックスの一覧を取得 |
+| `get_index_settings` | インデックスの設定情報を取得 |
+| `update_index_settings` | 検索対象属性、フィルター設定、および Embedder（ベクトル設定）等を更新 |
+
+---
+
+## ⚙️ 環境変数設定
+
+以下の環境変数を設定または `.env` ファイルに記述してください。
+
+```env
+MEILISEARCH_URL=http://localhost:7700  # Meilisearch サーバーの URL
+MEILI_MASTER_KEY=your_master_key      # Meilisearch API マスターキー
 ```
 
-### 検索フロー
-`fastmcp` APIサーバーがユーザーからの質問を受け取り、ベクトル化してMeilisearchへハイブリッド検索を実行します。
-```mermaid
-graph TD
-    D[ユーザー] --> E{fastmcp API Server};
-    subgraph E [ ]
-        E1[1. 質問をベクトル化]
-        E2[2. ハイブリッド検索クエリ生成]
-    end
-    E --> F[(Meilisearch)];
-    F --> E;
-    E --> D;
-```
+---
 
-## 🚀 セットアップ & 起動
+## 💻 MCP クライアント設定例
 
-### 前提条件
-- Docker
-- Docker Compose
+### 1. Claude Desktop (`claude_desktop_config.json`)
 
-### 手順
-
-1. **リポジトリをクローン**
-   ```bash
-   git clone <repository_url>
-   cd <repository_name>
-   ```
-
-2. **環境変数ファイルを作成**
-   `MEILI_MASTER_KEY`にユニークで安全なキーを設定してください。
-   ```bash
-   cp .env.example .env
-   # .envファイル内のMEILI_MASTER_KEYを編集してください
-   ```
-
-3. **入力ディレクトリを作成**
-   ```bash
-   mkdir -p input/documents
-   ```
-
-4. **Dockerコンテナを起動**
-   ```bash
-   sudo docker compose up --build -d
-   ```
-   **注意:** ビルドには時間がかかります。特に初回は`torch`や`sentence-transformers`のモデルダウンロードに数分〜数十分かかる場合があります。
-
-5. **コンテナの起動確認**
-   `meilisearch-jp`と`fastmcp-api`が`healthy`または`running`状態になっていれば成功です。
-   ```bash
-   sudo docker compose ps
-   ```
-
-6. **ベクトル検索の有効化**
-   Meilisearchのベクトル検索機能は、起動後にAPIで有効化する必要があります。
-   ```bash
-   curl -X PATCH 'http://localhost:7700/experimental-features' \
-     -H "Authorization: Bearer $(grep MEILI_MASTER_KEY .env | cut -d '=' -f2)" \
-     --data-binary '{"vectorStore": true}'
-   ```
-
-7. **RAG用インデックスのセットアップ**
-   付属の管理スクリプトを使い、ベクトル検索用のインデックス設定を適用します。
-   ```bash
-   # .envファイルから環境変数を読み込んで実行
-   export $(cat .env | xargs) && python manage_index.py setup_rag $INDEX_NAME
-   ```
-   `$INDEX_NAME`は`.env`ファイルで定義されているインデックス名（デフォルト: `documents`）に置き換えてください。
-
-## 使い方
-
-### 1. データを投入する
-サポートされているファイル（`.pdf`, `.md`, `.txt`）を`input/documents/`ディレクトリにコピーしてください。
-`document-ingester`サービスが自動でファイルを検知し、処理を開始します。
-
-ログで処理状況を確認できます。
-```bash
-sudo docker compose logs -f document-ingester
-```
-
-### 2. RAG APIで検索する
-`fastmcp`サービスが提供する`/rag/search`エンドポイントにリクエストを送信します。
-
-```bash
-curl -X POST http://localhost:8000/rag/search \
-  -H "Content-Type: application/json" \
-  -d '{
-    "query": "Meilisearchのベクトル検索について教えてください",
-    "top_k": 3
-  }'
-```
-
-**レスポンス例:**
 ```json
 {
-  "results": [
-    {
-      "content": "Meilisearchのベクトル検索は、テキストの意味的な類似性に基づいて文書を検索する機能です...",
-      "source": "meilisearch_docs.pdf",
-      "score": 0.91
-    },
-    {
-      "content": "ベクトル検索を有効にするには、experimental-featuresエンドポイントをPATCHリクエストで更新する必要があります...",
-      "source": "setup_guide.md",
-      "score": 0.85
+  "mcpServers": {
+    "meilisearch": {
+      "command": "python",
+      "args": [
+        "-m",
+        "mcp_with_meili.server"
+      ],
+      "env": {
+        "MEILISEARCH_URL": "http://localhost:7700",
+        "MEILI_MASTER_KEY": "your_master_key"
+      }
     }
-  ]
+  }
 }
 ```
 
-## 🧪 テスト
+### 2. Docker Compose での起動
 
-`pytest`を使用したユニットテストが用意されています。
-
-### 1. 依存関係のインストール
 ```bash
-pip install -r requirements.txt
+docker compose up --build -d
 ```
 
-### 2. テストの実行
-各コンポーネントのユニットテストを個別に実行できます。これらのテストはDockerを必要としません。
+---
+
+## 🧪 開発・テスト手順
+
+### 1. 依存関係のインストール
+
 ```bash
-python -m pytest tests/test_index_manager.py
-python -m pytest tests/test_ingester.py
-python -m pytest tests/test_fastmcp.py
+pip install -e ".[dev]"
+```
+
+### 2. Lint & フォーマットチェック (`ruff`)
+
+```bash
+ruff check .
+ruff format --check .
+```
+
+### 3. 型チェック (`mypy`)
+
+```bash
+mypy src
+```
+
+### 4. ユニットテスト実行 (`pytest`)
+
+```bash
+python -m pytest tests/test_tools.py tests/test_server.py
 ```

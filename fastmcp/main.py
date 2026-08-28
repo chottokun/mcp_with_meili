@@ -1,10 +1,11 @@
 import os
-from fastapi import FastAPI, Depends
-from pydantic import BaseModel
-from sentence_transformers import SentenceTransformer
+from functools import lru_cache
+
 import meilisearch
 from dotenv import load_dotenv
-from functools import lru_cache
+from fastapi import Depends, FastAPI
+from pydantic import BaseModel
+from sentence_transformers import SentenceTransformer
 
 load_dotenv()
 
