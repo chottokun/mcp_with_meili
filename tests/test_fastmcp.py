@@ -1,8 +1,10 @@
-import pytest
 from unittest.mock import MagicMock
-from fastapi.testclient import TestClient
+
 import numpy as np
-from fastmcp.main import app, get_model, get_meili_client
+import pytest
+from fastapi.testclient import TestClient
+
+from fastmcp.main import app, get_meili_client, get_model
 
 # --- モックのセットアップ ---
 

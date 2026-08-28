@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mcp-with-meili"
+version = "0.1.0"
+description = "Modern Model Context Protocol (MCP) server for Meilisearch with Japanese RAG capabilities"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [
+    { name = "mcp_with_meili maintainers" }
+]
+dependencies = [
+    "mcp[cli]>=1.0.0",
+    "meilisearch>=0.37.0",
+    "pydantic>=2.0.0",
+    "python-dotenv>=1.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-mock>=3.14.0",
+    "ruff>=0.4.0",
+    "mypy>=1.10.0",
+]
+ingester = [
+    "watchdog>=4.0.0",
+    "sentence-transformers",
+    "sentencepiece",
+    "langchain",
+    "langchain-text-splitters",
+    "unstructured[pdf]",
+]
+
+[project.scripts]
+mcp-with-meili = "mcp_with_meili.server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+ignore_missing_imports = true
+files = ["src"]

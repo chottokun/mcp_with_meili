@@ -1,16 +1,18 @@
-import os
 import json
-import time
 import logging
+import os
+import time
 from pathlib import Path
-from dotenv import load_dotenv
+
 import meilisearch
-from watchdog.observers import Observer
-from watchdog.events import FileSystemEventHandler
+from dotenv import load_dotenv
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+from sentence_transformers import SentenceTransformer
 from unstructured.partition.pdf import partition_pdf
 from unstructured.partition.text import partition_text
-from sentence_transformers import SentenceTransformer
-from langchain_text_splitters import RecursiveCharacterTextSplitter
+from watchdog.events import FileSystemEventHandler
+from watchdog.observers import Observer
+
 import config
 
 load_dotenv()

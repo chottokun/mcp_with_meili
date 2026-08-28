@@ -1,7 +1,8 @@
-import pytest
 import os
 import subprocess
 import time
+
+import pytest
 from meilisearch import Client
 
 # 環境変数からMeilisearchの接続情報を取得

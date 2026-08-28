@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
+import argparse
 import os
+
 from dotenv import load_dotenv
 from meilisearch import Client
-import argparse
 
 load_dotenv()
 

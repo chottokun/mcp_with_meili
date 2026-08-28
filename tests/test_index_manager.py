@@ -1,6 +1,9 @@
-import pytest
 from unittest.mock import MagicMock
+
+import pytest
+
 from manage_index import IndexManager
+
 
 @pytest.fixture
 def mock_meili_client():
