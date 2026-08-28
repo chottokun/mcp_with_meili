@@ -1,3 +1,4 @@
+import os
 from typing import Any, Dict, List, Optional
 
 import meilisearch
@@ -12,8 +13,10 @@ class MeiliClientWrapper:
     """Wrapper around meilisearch.Client with error handling and helper methods."""
 
     def __init__(self, url: Optional[str] = None, api_key: Optional[str] = None) -> None:
-        self.url = url or "http://localhost:7700"
-        self.api_key = api_key
+        self.url: str = url or os.getenv("MEILISEARCH_URL") or "http://localhost:7700"
+        self.api_key: Optional[str] = (
+            api_key or os.getenv("MEILI_MASTER_KEY") or os.getenv("MEILISEARCH_API_KEY")
+        )
         self._client = meilisearch.Client(url=self.url, api_key=self.api_key)
 
     @property

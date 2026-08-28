@@ -1,7 +1,15 @@
 from typing import Any, Dict, List, Optional, Union
 
 from dotenv import load_dotenv
-from mcp.server.fastmcp import FastMCP
+
+try:
+    from mcp.server.mcpserver import MCPServer
+
+    mcp = MCPServer("mcp-with-meili")
+except ImportError:
+    from mcp.server.fastmcp import FastMCP  # type: ignore[attr-defined]
+
+    mcp = FastMCP("mcp-with-meili")
 
 from mcp_with_meili.client import MeiliClientWrapper
 from mcp_with_meili.tools import documents as doc_tools
@@ -10,8 +18,6 @@ from mcp_with_meili.tools import search as search_tools
 
 load_dotenv()
 
-# Initialize FastMCP Server
-mcp = FastMCP("mcp-with-meili")
 _client_wrapper: Optional[MeiliClientWrapper] = None
 
 
